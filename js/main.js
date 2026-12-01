@@ -1,3 +1,65 @@
+/* Nevada breve de bienvenida, adaptada al tamaño de pantalla */
+(() => {
+  const canvas = document.querySelector('.snow-canvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const flakes = [];
+  let width = 0;
+  let height = 0;
+  let running = true;
+  const mobile = matchMedia('(max-width: 650px)').matches;
+  const target = mobile ? 135 : 235;
+
+  const resize = () => {
+    const ratio = Math.min(devicePixelRatio || 1, 2);
+    width = innerWidth;
+    height = innerHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  };
+
+  const addFlake = (fromTop = false) => flakes.push({
+    x: Math.random() * width,
+    y: fromTop ? -8 : Math.random() * height,
+    r: 1 + Math.random() * (mobile ? 2 : 2.8),
+    speed: 0.65 + Math.random() * 1.7,
+    drift: (Math.random() - 0.5) * 0.8,
+    sway: Math.random() * Math.PI * 2,
+    alpha: 0.42 + Math.random() * 0.52
+  });
+
+  const draw = () => {
+    ctx.clearRect(0, 0, width, height);
+    if (running && flakes.length < target && Math.random() < 0.9) addFlake(true);
+    for (let i = flakes.length - 1; i >= 0; i -= 1) {
+      const flake = flakes[i];
+      flake.sway += 0.018;
+      flake.x += flake.drift + Math.sin(flake.sway) * 0.38;
+      flake.y += flake.speed;
+      ctx.beginPath();
+      ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(255,255,255,${flake.alpha})`;
+      ctx.shadowColor = 'rgba(255,255,255,.55)';
+      ctx.shadowBlur = 5;
+      ctx.fill();
+      if (flake.y > height + 10) flakes.splice(i, 1);
+    }
+    ctx.shadowBlur = 0;
+    if (running || flakes.length) requestAnimationFrame(draw);
+  };
+
+  resize();
+  for (let i = 0; i < target; i += 1) addFlake();
+  requestAnimationFrame(draw);
+  requestAnimationFrame(() => canvas.classList.add('visible'));
+  window.addEventListener('resize', resize);
+  window.setTimeout(() => {
+    running = false;
+    canvas.classList.add('fading');
+  }, 11500);
+})();
+
 /* ============================================
    LEVEL — NEON BRUTAL
    Sliders por fundido (sin movimiento: imposible que

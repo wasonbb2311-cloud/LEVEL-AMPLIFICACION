@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080808">
+  <title>Vista previa de nevada — LEVEL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--violet:#9a36ff;--paper:#f0efe9;--ink:#090909}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:#090909;color:var(--paper);font-family:'IBM Plex Mono',monospace;overflow-x:hidden}
+    .snow-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;opacity:0;transition:opacity 2s ease}
+    .snow-canvas.visible{opacity:1}
+    .snow-canvas.fading{opacity:0}
+    .topline{height:38px;display:grid;place-items:center;background:var(--violet);color:#080808;font-size:11px;font-weight:700;letter-spacing:.12em;border-bottom:3px solid #000}
+    header{padding:25px 5vw 20px;text-align:center;border-bottom:3px solid #171717;background:radial-gradient(ellipse at 50% 0%,#28103d,#090909 70%)}
+    .brand{font-family:Anton,sans-serif;font-size:clamp(34px,7vw,70px);line-height:1;letter-spacing:-.03em}
+    .brand span{color:var(--violet)}
+    nav{margin-top:19px;display:flex;justify-content:center;gap:10px}
+    nav span{border:1px solid #49434f;padding:8px 24px;font-size:10px;letter-spacing:.09em}
+    nav span:first-child{background:var(--violet);border-color:var(--violet);color:#080808;font-weight:700}
+    main{max-width:1000px;margin:auto;padding:clamp(28px,7vw,72px) 20px}
+    .eyebrow{display:inline-block;background:var(--violet);color:#080808;padding:6px 9px;font-size:10px;font-weight:700;letter-spacing:.1em}
+    h1{font-family:Anton,sans-serif;font-size:clamp(44px,10vw,100px);line-height:.9;margin:20px 0 12px;max-width:780px}
+    h1 span{color:var(--violet)}
+    .intro{color:#b8b5bc;font-size:13px;line-height:1.8;max-width:560px}
+    .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:42px}
+    .card{background:var(--paper);color:var(--ink);padding:18px;min-height:170px;border:3px solid #000;box-shadow:5px 5px 0 var(--violet)}
+    .card small{font-size:9px;letter-spacing:.12em;font-weight:700}
+    .card h2{font-family:Anton,sans-serif;font-size:27px;line-height:1;margin:30px 0 10px}
+    .card p{font-size:11px;color:#555}
+    .hint{position:fixed;z-index:11;bottom:14px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:9px 13px;background:#111d;border:1px solid #51465d;color:#e9dafa;font-size:10px;text-align:center;backdrop-filter:blur(8px)}
+    @media(max-width:650px){.topline{font-size:9px}.cards{grid-template-columns:1fr;gap:12px;margin-top:30px}.card{min-height:130px}.card h2{margin-top:18px}.hint{font-size:9px}}
+    @media(prefers-reduced-motion:reduce){.snow-canvas{transition:none}}
+  </style>
+</head>
+<body>
+  <canvas class="snow-canvas" aria-hidden="true"></canvas>
+  <div class="topline">◆ CUMPLEAÑOS • BODAS • 15 AÑOS • PROMOS • PREVIAS ◆</div>
+  <header>
+    <div class="brand">LEVEL <span>— AMPLIFICACIÓN</span></div>
+    <nav><span>PAQUETES</span><span>EQUIPO</span></nav>
+  </header>
+  <main>
+    <span class="eyebrow">SONIDO E ILUMINACIÓN PROFESIONAL</span>
+    <h1>QUE RETUMBE <span>TODA LA NOCHE</span></h1>
+    <p class="intro">Una vista previa del efecto de nieve sobre la página. Los copos caen continuamente durante unos segundos y luego toda la nevada se desvanece.</p>
+    <section class="cards" aria-label="Paquetes de ejemplo">
+      <article class="card"><small>CASA / DEPTO</small><h2>FIESTA EN CASA</h2><p>Sonido, luces y DJ para tu evento.</p></article>
+      <article class="card"><small>JARDÍN / SALÓN</small><h2>PAQUETE ESTÁNDAR</h2><p>El más pedido para una noche inolvidable.</p></article>
+      <article class="card"><small>SALÓN / TERRAZA</small><h2>EVENTO PREMIUM</h2><p>Un show completo para tu celebración.</p></article>
+    </section>
+  </main>
+  <div class="hint">Vista previa de la nevada · vuelve a cargar para verla otra vez</div>
+  <script>
+    (() => {
+      const canvas = document.querySelector('.snow-canvas');
+      const ctx = canvas.getContext('2d');
+      const flakes = [];
+      let width = 0, height = 0, running = true;
+      const mobile = matchMedia('(max-width: 650px)').matches;
+      const target = mobile ? 135 : 235;
+      const resize = () => {
+        const ratio = Math.min(devicePixelRatio || 1, 2);
+        width = innerWidth; height = innerHeight;
+        canvas.width = width * ratio; canvas.height = height * ratio;
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      };
+      const addFlake = (fromTop = false) => flakes.push({
+        x:Math.random()*width, y:fromTop ? -8 : Math.random()*height,
+        r:1+Math.random()*(mobile?2:2.8), speed:.65+Math.random()*1.7,
+        drift:(Math.random()-.5)*.8, sway:Math.random()*Math.PI*2,
+        alpha:.42+Math.random()*.52
+      });
+      const draw = () => {
+        ctx.clearRect(0,0,width,height);
+        if(running && flakes.length<target && Math.random()<.9) addFlake(true);
+        for(let i=flakes.length-1;i>=0;i--){
+          const f=flakes[i]; f.sway+=.018; f.x+=f.drift+Math.sin(f.sway)*.38; f.y+=f.speed;
+          ctx.beginPath(); ctx.arc(f.x,f.y,f.r,0,Math.PI*2);
+          ctx.fillStyle=`rgba(255,255,255,${f.alpha})`; ctx.shadowColor='rgba(255,255,255,.55)'; ctx.shadowBlur=5; ctx.fill();
+          if(f.y>height+10) flakes.splice(i,1);
+        }
+        ctx.shadowBlur=0;
+        if(running || flakes.length) requestAnimationFrame(draw);
+      };
+      resize(); for(let i=0;i<target;i++) addFlake(); requestAnimationFrame(draw);
+      requestAnimationFrame(()=>canvas.classList.add('visible'));
+      addEventListener('resize',resize);
+      setTimeout(()=>{running=false;canvas.classList.add('fading')},11500);
+    })();
+  </script>
+</body>
+</html>

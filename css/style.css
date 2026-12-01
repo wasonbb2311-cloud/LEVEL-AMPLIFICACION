@@ -14,6 +14,11 @@
   --ease-neon:cubic-bezier(0.77,0,0.175,1);
 }
 *{margin:0;padding:0;box-sizing:border-box}
+.snow-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:9999;pointer-events:none;opacity:0;transition:opacity 2s ease}
+.snow-canvas.visible{opacity:1}
+.snow-canvas.fading{opacity:0}
+@media(prefers-reduced-motion:reduce){.snow-canvas{transition:none}}
+
 html{scroll-behavior:smooth;background:#000}
 body{background:var(--paper);color:var(--black);font-family:'IBM Plex Mono',monospace;overflow-x:hidden}
 a{color:inherit;text-decoration:none}
