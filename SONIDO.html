@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#080808">
+  <title>SONIDO — Prueba de nevada + canción · LEVEL</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=IBM+Plex+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--violet:#9a36ff;--paper:#f0efe9;--ink:#090909}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:#090909;color:var(--paper);font-family:'IBM Plex Mono',monospace;overflow-x:hidden}
+
+    /* ---------- NIEVE ---------- */
+    .snow-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none;opacity:0;transition:opacity 1.2s ease}
+    .snow-canvas.visible{opacity:1}
+    .snow-canvas.fading{opacity:0}
+
+    .topline{height:38px;display:grid;place-items:center;background:var(--violet);color:#080808;font-size:11px;font-weight:700;letter-spacing:.12em;border-bottom:3px solid #000}
+    header{padding:25px 5vw 20px;text-align:center;border-bottom:3px solid #171717;background:radial-gradient(ellipse at 50% 0%,#28103d,#090909 70%)}
+    .brand{font-family:Anton,sans-serif;font-size:clamp(30px,6vw,62px);line-height:1;letter-spacing:-.03em}
+    .brand span{color:var(--violet)}
+    main{max-width:900px;margin:auto;padding:clamp(26px,6vw,60px) 20px 120px}
+    .eyebrow{display:inline-block;background:var(--violet);color:#080808;padding:6px 9px;font-size:10px;font-weight:700;letter-spacing:.1em}
+    h1{font-family:Anton,sans-serif;font-size:clamp(38px,8vw,86px);line-height:.92;margin:18px 0 12px}
+    h1 span{color:var(--violet)}
+    .intro{color:#b8b5bc;font-size:13px;line-height:1.8;max-width:560px}
+
+    /* ---------- PANEL DE ESTADO ---------- */
+    .panel{margin-top:34px;border:3px solid #000;background:var(--paper);color:var(--ink);box-shadow:6px 6px 0 var(--violet);padding:18px}
+    .row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px dashed #c9c6bd;font-size:12px}
+    .row:last-child{border-bottom:0}
+    .row strong{min-width:120px;font-size:10px;letter-spacing:.1em}
+    .dot{width:9px;height:9px;border-radius:50%;background:#999;flex:0 0 auto}
+    .dot.on{background:#1db954;box-shadow:0 0 8px #1db95488}
+    .dot.warn{background:#e0a300}
+    .dot.off{background:#d43c3c}
+    .bar{height:6px;background:#d8d5cc;flex:1;overflow:hidden}
+    .bar i{display:block;height:100%;width:0%;background:var(--violet);transition:width .2s linear}
+
+    /* ---------- BOTONES ---------- */
+    .controls{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px}
+    button{font-family:inherit;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:12px 18px;border:3px solid #000;background:var(--violet);color:#080808;cursor:pointer;box-shadow:4px 4px 0 #000}
+    button:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+    button.ghost{background:transparent;color:var(--paper);border-color:#5a4a6b;box-shadow:4px 4px 0 #2a1b3d}
+
+    .note{margin-top:26px;font-size:11px;line-height:1.9;color:#93889f;border-left:3px solid var(--violet);padding-left:12px}
+    .note b{color:#d9c9f2}
+
+    @media(max-width:650px){.topline{font-size:9px}.row{flex-wrap:wrap}.row strong{min-width:100%}}
+    @media(prefers-reduced-motion:reduce){.snow-canvas{transition:none}}
+  </style>
+</head>
+<body>
+
+  <canvas class="snow-canvas" aria-hidden="true"></canvas>
+
+  <div class="topline">◆ PRUEBA DE SONIDO + NEVADA ◆</div>
+
+  <header>
+    <div class="brand">LEVEL <span>— SONIDO</span></div>
+  </header>
+
+  <main>
+    <span class="eyebrow">PÁGINA DE PRUEBA</span>
+    <h1>LA NIEVE CAE <span>MIENTRAS SUENA</span></h1>
+    <p class="intro">Al entrar empieza la canción y cae la nieve. Cuando la canción termina, dejan de salir copos, los que están en el aire terminan de caer y la nevada se desvanece sola.</p>
+
+    <div class="panel">
+      <div class="row"><span class="dot" id="dotMusic"></span><strong>MÚSICA</strong><span id="txtMusic">Cargando…</span></div>
+      <div class="row"><strong>CANCIÓN</strong><div class="bar"><i id="barMusic"></i></div></div>
+      <div class="row"><span class="dot" id="dotSnow"></span><strong>NIEVE</strong><span id="txtSnow">Cayendo</span></div>
+    </div>
+
+    <div class="controls">
+      <button id="btnRestart">↻ Repetir prueba</button>
+      <button id="btnMute" class="ghost">🔇 Silenciar</button>
+    </div>
+
+    <p class="note">
+      <b>Nota:</b> si la música no suena al entrar, toca la pantalla o haz scroll una vez — el navegador lo exige en la primera visita.<br>
+      Para usar tu canción real: reemplaza <b>assets/audio/cancion-prueba.wav</b> por tu archivo (mismo nombre) o cámbialo en la etiqueta <b>&lt;audio&gt;</b>.
+    </p>
+  </main>
+
+  <!-- ==== AUDIO ==== -->
+  <audio id="song" preload="auto" playsinline>
+    <source src="assets/audio/cancion.mp3" type="audio/mpeg">
+    <source src="assets/audio/cancion.m4a" type="audio/mp4">
+    <source src="assets/audio/cancion-prueba.wav" type="audio/wav">
+  </audio>
+
+  <script>
+  (() => {
+    /* ============================================================
+       1. AUDIO
+       ============================================================ */
+    const audio      = document.getElementById('song');
+    const dotMusic   = document.getElementById('dotMusic');
+    const txtMusic   = document.getElementById('txtMusic');
+    const barMusic   = document.getElementById('barMusic');
+    const dotSnow    = document.getElementById('dotSnow');
+    const txtSnow    = document.getElementById('txtSnow');
+    const btnMute    = document.getElementById('btnMute');
+    const btnRestart = document.getElementById('btnRestart');
+
+    let musicStarted = false;
+    let songFinished = false;
+
+    const setMusic = (cls, text) => { dotMusic.className = 'dot ' + cls; txtMusic.textContent = text; };
+
+    // Intenta reproducir. Si el navegador lo bloquea, se reintenta al primer gesto.
+    function tryPlay() {
+      if (songFinished) return;
+      const p = audio.play();
+      if (p && p.then) {
+        p.then(() => {
+          musicStarted = true;
+          setMusic('on', 'Sonando');
+        }).catch(() => {
+          setMusic('warn', 'Bloqueada · toca la pantalla');
+        });
+      }
+    }
+
+    // Desbloqueo con el primer gesto (clic, toque, scroll o tecla)
+    const unlock = () => { if (!musicStarted) tryPlay(); };
+    ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev =>
+      window.addEventListener(ev, unlock, { passive: true })
+    );
+
+    audio.addEventListener('playing', () => {
+      musicStarted = true;
+      setMusic('on', 'Sonando');
+    });
+
+    audio.addEventListener('timeupdate', () => {
+      if (audio.duration) barMusic.style.width = (audio.currentTime / audio.duration * 100) + '%';
+    });
+
+    // ⭐ CUANDO TERMINA LA CANCIÓN → TERMINA LA NIEVE
+    audio.addEventListener('ended', () => {
+      songFinished = true;
+      barMusic.style.width = '100%';
+      setMusic('off', 'Terminada');
+      stopSnow('La canción terminó · la nieve se detiene');
+    });
+
+    /* ============================================================
+       2. NIEVE
+       ============================================================ */
+    const canvas = document.querySelector('.snow-canvas');
+    const ctx = canvas.getContext('2d');
+    const flakes = [];
+    let width = 0, height = 0;
+    let running = true;          // ¿seguimos generando copos?
+    let stoppedReason = '';
+    let finishTimer = null;
+
+    const mobile = matchMedia('(max-width: 650px)').matches;
+    const target = mobile ? 270 : 470;
+
+    const resize = () => {
+      const ratio = Math.min(devicePixelRatio || 1, 2);
+      width = innerWidth; height = innerHeight;
+      canvas.width = width * ratio; canvas.height = height * ratio;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    };
+
+    const addFlake = (fromTop = false) => flakes.push({
+      x: Math.random() * width,
+      y: fromTop ? -8 : Math.random() * height,
+      r: 1 + Math.random() * (mobile ? 2 : 2.8),
+      speed: 1.4 + Math.random() * 3.2,
+      drift: (Math.random() - .5) * .8,
+      sway: Math.random() * Math.PI * 2,
+      alpha: .42 + Math.random() * .52
+    });
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+
+      // generar copos solo mientras la nieve está activa
+      if (running && flakes.length < target && Math.random() < .9) addFlake(true);
+
+      for (let i = flakes.length - 1; i >= 0; i--) {
+        const f = flakes[i];
+        f.sway += .018;
+        // si la nevada ya terminó, los copos aceleran y se desvanecen
+        if (!running) { f.speed += .06; f.alpha *= .995; }
+        f.x += f.drift + Math.sin(f.sway) * .38;
+        f.y += f.speed;
+
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${f.alpha})`;
+        ctx.shadowColor = 'rgba(255,255,255,.55)';
+        ctx.shadowBlur = 5;
+        ctx.fill();
+
+        if (f.y > height + 10) flakes.splice(i, 1);
+      }
+      ctx.shadowBlur = 0;
+
+      if (running || flakes.length) {
+        requestAnimationFrame(draw);
+      } else {
+        finishNow();
+      }
+    };
+
+    // Apaga el lienzo definitivamente
+    function finishNow() {
+      if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
+      flakes.length = 0;
+      canvas.classList.remove('visible');
+      canvas.classList.remove('fading');
+      dotSnow.className = 'dot off';
+      txtSnow.textContent = 'Terminada';
+    }
+
+    // Detiene la generación: los copos que ya están en el aire terminan de caer
+    function stopSnow(reason) {
+      if (!running) return;
+      running = false;
+      stoppedReason = reason;
+      canvas.classList.add('fading');
+      dotSnow.className = 'dot warn';
+      txtSnow.textContent = 'Terminando…';
+      // red de seguridad: pase lo que pase, en 6s el lienzo queda apagado
+      if (finishTimer) clearTimeout(finishTimer);
+      finishTimer = setTimeout(finishNow, 6000);
+    }
+
+    resize();
+    for (let i = 0; i < target; i++) addFlake();
+    requestAnimationFrame(draw);
+    requestAnimationFrame(() => canvas.classList.add('visible'));
+
+    // Red de seguridad: si el audio nunca pudo sonar, no dejamos la nieve infinita
+    const safety = setTimeout(() => {
+      if (running) stopSnow('Tiempo máximo de prueba alcanzado');
+    }, 40000);
+
+    addEventListener('resize', resize);
+
+    /* ============================================================
+       3. ARRANQUE + CONTROLES
+       ============================================================ */
+    // Arranca la música al cargar (puede quedar bloqueada)
+    audio.load();
+    tryPlay();
+
+    audio.addEventListener('error', () => {
+      setMusic('off', 'No se encontró el audio');
+      console.warn('Audio no encontrado. Revisa assets/audio/');
+    }, true);
+
+    btnMute.addEventListener('click', (e) => {
+      e.stopPropagation();
+      audio.muted = !audio.muted;
+      btnMute.textContent = audio.muted ? '🔊 Activar sonido' : '🔇 Silenciar';
+      if (!audio.muted) tryPlay();
+    });
+
+    btnRestart.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearTimeout(safety);
+      songFinished = false;
+      flakes.length = 0;
+      running = true;
+      stoppedReason = '';
+      barMusic.style.width = '0%';
+      setMusic('warn', 'Reiniciando…');
+      dotSnow.className = 'dot on';
+      txtSnow.textContent = 'Cayendo';
+      canvas.classList.remove('fading');
+      canvas.classList.add('visible');
+      for (let i = 0; i < target; i++) addFlake();
+      requestAnimationFrame(draw);
+      audio.currentTime = 0;
+      audio.muted = false;
+      btnMute.textContent = '🔇 Silenciar';
+      musicStarted = false;
+      tryPlay();
+    });
+
+    setMusic('warn', 'Intentando reproducir…');
+    dotSnow.className = 'dot on';
+  })();
+  </script>
+</body>
+</html>

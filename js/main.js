@@ -3,12 +3,14 @@
   const canvas = document.querySelector('.snow-canvas');
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
+  const audio = document.getElementById('bg-music');
   const flakes = [];
   let width = 0;
   let height = 0;
   let running = true;
+  let finishTimer = null;
   const mobile = matchMedia('(max-width: 650px)').matches;
-  const target = mobile ? 135 : 235;
+  const target = mobile ? 270 : 470;
 
   const resize = () => {
     const ratio = Math.min(devicePixelRatio || 1, 2);
@@ -23,7 +25,7 @@
     x: Math.random() * width,
     y: fromTop ? -8 : Math.random() * height,
     r: 1 + Math.random() * (mobile ? 2 : 2.8),
-    speed: 0.65 + Math.random() * 1.7,
+    speed: 1.4 + Math.random() * 3.2,
     drift: (Math.random() - 0.5) * 0.8,
     sway: Math.random() * Math.PI * 2,
     alpha: 0.42 + Math.random() * 0.52
@@ -35,6 +37,7 @@
     for (let i = flakes.length - 1; i >= 0; i -= 1) {
       const flake = flakes[i];
       flake.sway += 0.018;
+      if (!running) { flake.speed += 0.06; flake.alpha *= 0.995; }
       flake.x += flake.drift + Math.sin(flake.sway) * 0.38;
       flake.y += flake.speed;
       ctx.beginPath();
@@ -47,17 +50,54 @@
     }
     ctx.shadowBlur = 0;
     if (running || flakes.length) requestAnimationFrame(draw);
+    else finishNow();
   };
+
+  function finishNow() {
+    if (finishTimer) { clearTimeout(finishTimer); finishTimer = null; }
+    flakes.length = 0;
+    canvas.classList.remove('visible');
+    canvas.classList.remove('fading');
+  }
+
+  /* La nevada termina cuando termina la canción */
+  function stopSnow() {
+    if (!running) return;
+    running = false;
+    canvas.classList.add('fading');
+    if (finishTimer) clearTimeout(finishTimer);
+    finishTimer = window.setTimeout(finishNow, 6000);
+  }
+
+  /* Música de fondo: intenta sonar sola, se desbloquea al primer gesto */
+  let musicStarted = false;
+  const playMusic = () => {
+    if (!audio) return;
+    const p = audio.play();
+    if (p && p.catch) p.catch(() => {});
+  };
+  const unlock = () => {
+    if (!musicStarted) playMusic();
+  };
+
+  if (audio) {
+    audio.addEventListener('ended', stopSnow);
+    audio.addEventListener('playing', () => { musicStarted = true; });
+    audio.load();
+    playMusic();
+    ['pointerdown', 'touchstart', 'keydown', 'wheel', 'scroll'].forEach(ev =>
+      window.addEventListener(ev, unlock, { passive: true })
+    );
+  }
+
+  /* Red de seguridad: la nieve nunca queda infinita */
+  window.setTimeout(() => { if (running) stopSnow(); }, 45000);
 
   resize();
   for (let i = 0; i < target; i += 1) addFlake();
   requestAnimationFrame(draw);
   requestAnimationFrame(() => canvas.classList.add('visible'));
   window.addEventListener('resize', resize);
-  window.setTimeout(() => {
-    running = false;
-    canvas.classList.add('fading');
-  }, 11500);
 })();
 
 /* ============================================
